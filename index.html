@@ -1,0 +1,969 @@
+<title>Kochplan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<style>
+  :root{
+    --accent:#16a34a;
+    --accent-dark:#0f7c39;
+    --accent-bg:#eafaf0;
+    --bg:#f4f5f3;
+    --card:#ffffff;
+    --text:#1f2420;
+    --text-muted:#6b716c;
+    --border:#e4e6e2;
+    --danger:#d64545;
+    --shadow:0 1px 3px rgba(20,30,20,.08), 0 1px 2px rgba(20,30,20,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding-bottom:calc(72px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color:transparent;
+  }
+  h1,h2,h3{margin:0 0 4px;}
+  p{margin:0;}
+  button{font-family:inherit;}
+  .topbar{
+    position:sticky;top:0;z-index:10;
+    background:var(--card);
+    border-bottom:1px solid var(--border);
+    padding:16px 16px 14px;
+  }
+  .topbar h1{font-size:20px;font-weight:700;}
+  .topbar .sub{font-size:13px;color:var(--text-muted);margin-top:2px;}
+  main{padding:14px 14px 24px;max-width:640px;margin:0 auto;}
+  .card{
+    background:var(--card);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    padding:14px 16px;
+    margin-bottom:10px;
+  }
+  .recipe-card{display:flex;align-items:center;gap:12px;}
+  .recipe-card .check-wrap{flex-shrink:0;}
+  .checkbox{
+    width:26px;height:26px;border-radius:8px;border:2px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    background:var(--card);cursor:pointer;flex-shrink:0;
+  }
+  .checkbox.checked{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+  .recipe-card .info{flex:1;min-width:0;}
+  .recipe-card .info .name{font-weight:600;font-size:15.5px;}
+  .recipe-card .info .meta{font-size:12.5px;color:var(--text-muted);margin-top:2px;}
+  .stepper{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .stepper button{
+    width:32px;height:32px;border-radius:9px;border:1px solid var(--border);
+    background:var(--bg);font-size:17px;font-weight:600;color:var(--text);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .stepper button:disabled{opacity:.35;cursor:default;}
+  .stepper .portions{min-width:44px;text-align:center;font-weight:700;font-size:14.5px;}
+  .stepper .portions small{display:block;font-weight:400;font-size:10.5px;color:var(--text-muted);}
+  .bottomnav{
+    position:fixed;bottom:0;left:0;right:0;z-index:20;
+    background:var(--card);border-top:1px solid var(--border);
+    display:flex;padding-bottom:env(safe-area-inset-bottom);
+  }
+  .bottomnav button{
+    flex:1;border:none;background:none;padding:10px 4px 8px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    color:var(--text-muted);font-size:11.5px;cursor:pointer;
+  }
+  .bottomnav button .ic{font-size:21px;line-height:1;}
+  .bottomnav button.active{color:var(--accent-dark);font-weight:700;}
+  .empty-state{
+    text-align:center;color:var(--text-muted);padding:48px 20px;font-size:14.5px;
+  }
+  .primary-btn{
+    display:block;width:100%;background:var(--accent);color:#fff;border:none;
+    border-radius:12px;padding:14px;font-size:15.5px;font-weight:700;cursor:pointer;
+    box-shadow:var(--shadow);
+  }
+  .primary-btn:disabled{opacity:.45;}
+  .secondary-btn{
+    display:inline-flex;align-items:center;gap:6px;background:var(--accent-bg);color:var(--accent-dark);
+    border:1px solid #cdeedb;border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+  .ghost-btn{
+    background:none;border:1px solid var(--border);border-radius:10px;padding:9px 13px;
+    font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;
+  }
+  .danger-btn{
+    background:#fdeeee;border:1px solid #f5c6c6;color:var(--danger);border-radius:10px;
+    padding:9px 13px;font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+  .progress-header{
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;
+  }
+  .progress-header .count{font-weight:700;font-size:15px;}
+  .progress-bar{height:8px;border-radius:5px;background:var(--border);overflow:hidden;margin-top:8px;}
+  .progress-bar .fill{height:100%;background:var(--accent);transition:width .25s;}
+  .category-group{margin-bottom:16px;}
+  .category-group h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin:0 0 8px 4px;}
+  .item-row{
+    display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;
+    padding:11px 14px;margin-bottom:7px;box-shadow:var(--shadow);
+  }
+  .item-row .name{flex:1;font-size:14.5px;}
+  .item-row .amount{font-size:13.5px;color:var(--text-muted);font-weight:600;}
+  .item-row.checked .name,.item-row.checked .amount{text-decoration:line-through;color:var(--text-muted);opacity:.65;}
+  .item-row .checkbox{width:24px;height:24px;border-radius:7px;}
+  .recipe-manage-row{display:flex;align-items:center;gap:10px;}
+  .recipe-manage-row .info{flex:1;min-width:0;}
+  .recipe-manage-row .name{font-weight:600;font-size:15px;}
+  .recipe-manage-row .meta{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .icon-btn{
+    width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--bg);
+    display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;flex-shrink:0;
+  }
+  .section-title{font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;margin:20px 4px 8px;}
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(20,25,20,.45);z-index:50;
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .modal-sheet{
+    background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;
+    max-height:92vh;overflow-y:auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .modal-sheet h2{font-size:18px;margin-bottom:14px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--text-muted);margin-bottom:5px;}
+  .field input[type=text],.field input[type=number],.field textarea,.field select{
+    width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+    font-size:15px;background:var(--bg);color:var(--text);
+  }
+  .field textarea{min-height:60px;resize:vertical;font-family:inherit;}
+  .item-edit-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+  .item-edit-row .iname{flex:1;font-size:14px;}
+  .item-edit-row input[type=number]{width:64px;border:1px solid var(--border);border-radius:8px;padding:7px 8px;font-size:14px;}
+  .item-edit-row .unit{font-size:12.5px;color:var(--text-muted);width:34px;}
+  .item-edit-row .rm{width:28px;height:28px;border-radius:7px;border:none;background:#fdeeee;color:var(--danger);font-size:14px;cursor:pointer;flex-shrink:0;}
+  .search-results{border:1px solid var(--border);border-radius:10px;margin-top:6px;overflow:hidden;}
+  .search-results button{
+    display:block;width:100%;text-align:left;padding:10px 12px;border:none;background:var(--card);
+    border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;
+  }
+  .search-results button:last-child{border-bottom:none;}
+  .search-results button:active{background:var(--accent-bg);}
+  .modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;}
+  .modal-actions .primary-btn{flex:1 1 100%;}
+  .toast{
+    position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    background:#1f2420;color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;z-index:60;
+    opacity:0;transition:opacity .2s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+  .note-text{font-size:12.5px;color:var(--text-muted);margin-top:4px;line-height:1.4;}
+</style>
+
+<div class="topbar">
+  <h1>🍲 Kochplan</h1>
+  <div class="sub" id="topbar-sub"></div>
+</div>
+<main id="content"></main>
+<nav class="bottomnav">
+  <button data-tab="gerichte"><span class="ic">🍽️</span>Gerichte</button>
+  <button data-tab="liste"><span class="ic">🛒</span>Einkaufsliste</button>
+  <button data-tab="rezepte"><span class="ic">📖</span>Rezepte</button>
+</nav>
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- Kategorien ---------- */
+const CATEGORIES = ["Grundnahrungsmittel","Milchprodukte & Eier","Fleisch & Fisch","Obst & Gemüse","Konserven","Gewürze & Sonstiges"];
+const UNITS = ["g","ml","Stk","EL","TL","Dose","Prise"];
+
+/* ---------- Zutatenkatalog (Seed) ---------- */
+const SEED_INGREDIENTS = [
+  {id:"rote_linsen", name:"Rote Linsen", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"zwiebel", name:"Zwiebel", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"knoblauch", name:"Knoblauchzehe", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"currypulver", name:"Currypulver", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"dosentomaten", name:"Dosentomaten", unit:"Dose", category:"Konserven"},
+  {id:"reis", name:"Reis", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"erdaepfel", name:"Erdäpfel", unit:"g", category:"Obst & Gemüse"},
+  {id:"magertopfen", name:"Magertopfen", unit:"g", category:"Milchprodukte & Eier"},
+  {id:"leinoel", name:"Leinöl", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"schnittlauch", name:"Schnittlauch", unit:"Prise", category:"Obst & Gemüse"},
+  {id:"salz", name:"Salz", unit:"Prise", category:"Gewürze & Sonstiges"},
+  {id:"haferflocken", name:"Haferflocken", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"milch", name:"Milch", unit:"ml", category:"Milchprodukte & Eier"},
+  {id:"banane", name:"Banane", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"erdnussbutter", name:"Erdnussbutter", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"leinsamen", name:"Leinsamen geschrotet", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"faschiertes", name:"Faschiertes", unit:"g", category:"Fleisch & Fisch"},
+  {id:"bohnen", name:"Bohnen", unit:"Dose", category:"Konserven"},
+  {id:"paprika", name:"Paprika", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"paprikapulver", name:"Paprikapulver", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"kreuzkuemmel", name:"Kreuzkümmel", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"huehnerleber", name:"Hühnerleber", unit:"g", category:"Fleisch & Fisch"},
+  {id:"majoran", name:"Majoran", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"sardinen", name:"Sardinen", unit:"Dose", category:"Konserven"},
+  {id:"vollkornbrot", name:"Vollkornbrot (Scheiben)", unit:"Stk", category:"Grundnahrungsmittel"},
+  {id:"zitrone", name:"Zitrone", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"eier", name:"Eier", unit:"Stk", category:"Milchprodukte & Eier"},
+  {id:"tk_spinat", name:"TK-Spinat", unit:"g", category:"Obst & Gemüse"},
+  {id:"kaese_gerieben", name:"Käse gerieben", unit:"g", category:"Milchprodukte & Eier"},
+  {id:"kichererbsen", name:"Kichererbsen", unit:"Dose", category:"Konserven"},
+  {id:"huehnerkeulen", name:"Hühnerkeulen", unit:"Stk", category:"Fleisch & Fisch"},
+  {id:"karotten", name:"Karotten", unit:"g", category:"Obst & Gemüse"},
+  {id:"weisskraut", name:"Weißkraut", unit:"g", category:"Obst & Gemüse"},
+  {id:"oel", name:"Öl", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"braune_linsen", name:"Braune Linsen", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"nudeln", name:"Nudeln", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"oregano", name:"Oregano", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"trockenerbsen", name:"Trockenerbsen", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"frankfurter", name:"Frankfurter", unit:"Stk", category:"Fleisch & Fisch"},
+  {id:"zucker", name:"Zucker", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"kuemmel", name:"Kümmel", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"naturjoghurt", name:"Naturjoghurt", unit:"g", category:"Milchprodukte & Eier"},
+  {id:"tk_beeren", name:"TK-Beeren", unit:"g", category:"Obst & Gemüse"},
+  {id:"honig", name:"Honig", unit:"TL", category:"Gewürze & Sonstiges"},
+  {id:"thunfisch", name:"Thunfisch", unit:"Dose", category:"Konserven"},
+  {id:"mais", name:"Mais", unit:"Dose", category:"Konserven"},
+  {id:"tk_erbsen", name:"TK-Erbsen", unit:"g", category:"Obst & Gemüse"},
+  {id:"essig", name:"Essig", unit:"EL", category:"Gewürze & Sonstiges"},
+  {id:"tomatenmark", name:"Tomatenmark", unit:"EL", category:"Konserven"},
+  {id:"tomaten", name:"Tomaten", unit:"Stk", category:"Obst & Gemüse"},
+  {id:"rollgerste", name:"Rollgerste", unit:"g", category:"Grundnahrungsmittel"},
+  {id:"sellerie", name:"Sellerie", unit:"g", category:"Obst & Gemüse"},
+  {id:"lauch", name:"Lauch", unit:"g", category:"Obst & Gemüse"},
+  {id:"suppenwuerfel", name:"Suppenwürfel", unit:"Stk", category:"Gewürze & Sonstiges"},
+  {id:"kaese_scheiben", name:"Käse (Scheiben)", unit:"Stk", category:"Milchprodukte & Eier"},
+  {id:"sauerkraut", name:"Sauerkraut", unit:"g", category:"Obst & Gemüse"},
+  {id:"kakao", name:"Kakao", unit:"TL", category:"Gewürze & Sonstiges"}
+];
+
+/* ---------- Rezepte (Seed, je 2 Portionen Basis) ---------- */
+const SEED_RECIPES = [
+  {id:"r1", name:"Linsen-Dal mit Reis", basePortions:2,
+    note:"Zwiebel und Knoblauch anschwitzen, Currypulver kurz mitrösten. Linsen und Dosentomaten zugeben, mit Wasser aufgießen und ca. 20 Min köcheln lassen. Reis separat kochen und dazu servieren.",
+    items:[{ingredientId:"rote_linsen",amount:200},{ingredientId:"zwiebel",amount:1},{ingredientId:"knoblauch",amount:2},{ingredientId:"currypulver",amount:1},{ingredientId:"dosentomaten",amount:1},{ingredientId:"reis",amount:150}]},
+  {id:"r2", name:"Erdäpfel mit Topfen & Leinöl", basePortions:2,
+    note:"Erdäpfel mit Schale kochen, pellen. Topfen mit Leinöl, Salz und Schnittlauch verrühren und zu den Erdäpfeln servieren.",
+    items:[{ingredientId:"erdaepfel",amount:600},{ingredientId:"magertopfen",amount:250},{ingredientId:"leinoel",amount:1},{ingredientId:"schnittlauch",amount:1},{ingredientId:"salz",amount:1}]},
+  {id:"r3", name:"Power-Porridge", basePortions:2,
+    note:"Haferflocken mit Milch aufkochen und quellen lassen. Banane in Scheiben schneiden, Erdnussbutter und Leinsamen unterrühren.",
+    items:[{ingredientId:"haferflocken",amount:100},{ingredientId:"milch",amount:400},{ingredientId:"banane",amount:1},{ingredientId:"erdnussbutter",amount:1},{ingredientId:"leinsamen",amount:1}]},
+  {id:"r4", name:"Chili con Carne", basePortions:2,
+    note:"Zwiebel und Paprika anbraten, Faschiertes krümelig anbraten. Paprikapulver und Kreuzkümmel zugeben, mit Bohnen und Dosentomaten ablöschen und 20 Min köcheln.",
+    items:[{ingredientId:"faschiertes",amount:250},{ingredientId:"bohnen",amount:1},{ingredientId:"dosentomaten",amount:1},{ingredientId:"paprika",amount:1},{ingredientId:"zwiebel",amount:1},{ingredientId:"paprikapulver",amount:1},{ingredientId:"kreuzkuemmel",amount:1}]},
+  {id:"r5", name:"Hühnerleber mit Zwiebel & Püree", basePortions:2,
+    note:"Zwiebel in Ringen anrösten, Hühnerleber kurz scharf anbraten und mit Majoran würzen. Erdäpfel kochen, mit Milch zu Püree stampfen.",
+    items:[{ingredientId:"huehnerleber",amount:300},{ingredientId:"zwiebel",amount:2},{ingredientId:"erdaepfel",amount:500},{ingredientId:"milch",amount:100},{ingredientId:"majoran",amount:1}]},
+  {id:"r6", name:"Sardinen auf Brot", basePortions:2,
+    note:"Vollkornbrot toasten, mit Sardinen belegen. Zwiebelringe und einen Spritzer Zitrone darüber geben.",
+    items:[{ingredientId:"sardinen",amount:2},{ingredientId:"vollkornbrot",amount:4},{ingredientId:"zwiebel",amount:1},{ingredientId:"zitrone",amount:0.5}]},
+  {id:"r7", name:"Eierspeis mit Spinat & Käse", basePortions:2,
+    note:"TK-Spinat auftauen und erhitzen. Eier verquirlen, mit Spinat in die Pfanne geben, stocken lassen und mit Käse bestreuen.",
+    items:[{ingredientId:"eier",amount:4},{ingredientId:"tk_spinat",amount:150},{ingredientId:"kaese_gerieben",amount:50}]},
+  {id:"r8", name:"Kichererbsen-Curry", basePortions:2,
+    note:"Zwiebel und Knoblauch anschwitzen, Currypulver kurz mitrösten. Kichererbsen und Dosentomaten zugeben, köcheln lassen. Mit Reis servieren.",
+    items:[{ingredientId:"kichererbsen",amount:1},{ingredientId:"dosentomaten",amount:1},{ingredientId:"zwiebel",amount:1},{ingredientId:"knoblauch",amount:2},{ingredientId:"currypulver",amount:1},{ingredientId:"reis",amount:150}]},
+  {id:"r9", name:"Hühnerkeulen mit Ofengemüse", basePortions:2,
+    note:"Hühnerkeulen mit Öl und Paprikapulver einreiben. Mit gewürfeltem Gemüse auf ein Blech geben und bei 200°C ca. 40 Min backen.",
+    items:[{ingredientId:"huehnerkeulen",amount:2},{ingredientId:"karotten",amount:200},{ingredientId:"erdaepfel",amount:200},{ingredientId:"weisskraut",amount:250},{ingredientId:"oel",amount:2},{ingredientId:"paprikapulver",amount:1}]},
+  {id:"r10", name:"Linsen-Bolognese", basePortions:2,
+    note:"Zwiebel und Karotten anschwitzen, braune Linsen und Dosentomaten zugeben, mit Oregano würzen und köcheln bis die Linsen weich sind. Mit Nudeln servieren.",
+    items:[{ingredientId:"braune_linsen",amount:150},{ingredientId:"dosentomaten",amount:1},{ingredientId:"zwiebel",amount:1},{ingredientId:"karotten",amount:100},{ingredientId:"nudeln",amount:250},{ingredientId:"oregano",amount:1}]},
+  {id:"r11", name:"Erbsen-Kartoffel-Eintopf", basePortions:2,
+    note:"Trockenerbsen (über Nacht eingeweicht) mit Erdäpfeln und Zwiebel aufkochen und weich köcheln. In Scheiben geschnittene Frankfurter zum Schluss zugeben.",
+    items:[{ingredientId:"trockenerbsen",amount:200},{ingredientId:"erdaepfel",amount:400},{ingredientId:"zwiebel",amount:1},{ingredientId:"frankfurter",amount:2}]},
+  {id:"r12", name:"Krautfleckerl", basePortions:2,
+    note:"Weißkraut mit Zwiebel und Zucker in Öl anschwitzen bis es leicht karamellisiert. Mit Kümmel würzen und mit gekochten Nudeln vermengen.",
+    items:[{ingredientId:"weisskraut",amount:500},{ingredientId:"nudeln",amount:250},{ingredientId:"zwiebel",amount:1},{ingredientId:"zucker",amount:1},{ingredientId:"kuemmel",amount:1}]},
+  {id:"r13", name:"Joghurt-Beeren-Bowl", basePortions:2,
+    note:"Naturjoghurt mit Honig verrühren, Haferflocken und TK-Beeren (angetaut) darüber geben.",
+    items:[{ingredientId:"naturjoghurt",amount:250},{ingredientId:"haferflocken",amount:50},{ingredientId:"tk_beeren",amount:100},{ingredientId:"honig",amount:1}]},
+  {id:"r14", name:"Thunfisch-Nudelsalat", basePortions:2,
+    note:"Nudeln kochen und abkühlen lassen. Mit Thunfisch, Mais, TK-Erbsen und Naturjoghurt vermengen, mit Essig abschmecken.",
+    items:[{ingredientId:"nudeln",amount:250},{ingredientId:"thunfisch",amount:1},{ingredientId:"mais",amount:0.5},{ingredientId:"tk_erbsen",amount:100},{ingredientId:"naturjoghurt",amount:100},{ingredientId:"essig",amount:1}]},
+  {id:"r15", name:"Bohnengulasch", basePortions:2,
+    note:"Zwiebel anschwitzen, Paprikapulver und Tomatenmark kurz mitrösten. Bohnen zugeben, mit Wasser aufgießen und mit Kümmel und Majoran würzen.",
+    items:[{ingredientId:"bohnen",amount:2},{ingredientId:"zwiebel",amount:2},{ingredientId:"paprikapulver",amount:2},{ingredientId:"tomatenmark",amount:1},{ingredientId:"kuemmel",amount:1},{ingredientId:"majoran",amount:1}]},
+  {id:"r16", name:"Omelett mit Tomaten & Käse", basePortions:2,
+    note:"Eier verquirlen, in die Pfanne geben. Tomatenscheiben und Käse darauf verteilen, zusammenklappen und fertig braten.",
+    items:[{ingredientId:"eier",amount:4},{ingredientId:"tomaten",amount:2},{ingredientId:"kaese_gerieben",amount:50}]},
+  {id:"r17", name:"Gemüsesuppe mit Rollgerste", basePortions:2,
+    note:"Gemüse würfeln, mit Rollgerste und Suppenwürfel aufgießen und ca. 30 Min köcheln lassen, bis die Gerste weich ist.",
+    items:[{ingredientId:"rollgerste",amount:100},{ingredientId:"karotten",amount:150},{ingredientId:"sellerie",amount:100},{ingredientId:"lauch",amount:100},{ingredientId:"erdaepfel",amount:200},{ingredientId:"suppenwuerfel",amount:1}]},
+  {id:"r18", name:"Erdäpfelgulasch mit Würstel", basePortions:2,
+    note:"Zwiebel anschwitzen, Paprikapulver zugeben und mit Wasser ablöschen. Erdäpfel zugeben und weich köcheln, mit Essig und Majoran würzen. Frankfurter in Scheiben zum Schluss dazugeben.",
+    items:[{ingredientId:"erdaepfel",amount:600},{ingredientId:"zwiebel",amount:2},{ingredientId:"paprikapulver",amount:2},{ingredientId:"frankfurter",amount:2},{ingredientId:"essig",amount:1},{ingredientId:"majoran",amount:1}]},
+  {id:"r19", name:"Brot mit Ei, Käse & Sauerkraut", basePortions:2,
+    note:"Eier hart kochen und in Scheiben schneiden. Vollkornbrot mit Käse, Ei und Sauerkraut belegen.",
+    items:[{ingredientId:"eier",amount:2},{ingredientId:"kaese_scheiben",amount:4},{ingredientId:"sauerkraut",amount:150},{ingredientId:"vollkornbrot",amount:4}]},
+  {id:"r20", name:"Protein-Shake", basePortions:2,
+    note:"Alle Zutaten in den Mixer geben und cremig mixen.",
+    items:[{ingredientId:"milch",amount:400},{ingredientId:"haferflocken",amount:50},{ingredientId:"banane",amount:1},{ingredientId:"erdnussbutter",amount:1},{ingredientId:"kakao",amount:1}]}
+];
+
+/* ---------- State ---------- */
+const STORAGE_KEY = "kochplan_v1";
+function defaultState(){
+  return {selection:{}, checked:[], customRecipes:[], customIngredients:[], recipeOverrides:{}, hiddenSeedRecipes:[]};
+}
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed);
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let activeTab = "gerichte";
+let editorState = null; // Recipe-Editor Modal
+let confirmDialog = null; // {message, onConfirm}
+
+/* ---------- Daten-Helfer ---------- */
+function getIngredientCatalog(){
+  return SEED_INGREDIENTS.concat(state.customIngredients);
+}
+function getIngredient(id){
+  return getIngredientCatalog().find(i => i.id === id);
+}
+function getEffectiveRecipes(){
+  const list = [];
+  for(const r of SEED_RECIPES){
+    if(state.hiddenSeedRecipes.includes(r.id)) continue;
+    const ov = state.recipeOverrides[r.id];
+    list.push(ov ? Object.assign({}, r, ov, {id:r.id, isSeed:true}) : Object.assign({}, r, {isSeed:true}));
+  }
+  for(const r of state.customRecipes){
+    list.push(Object.assign({}, r, {isSeed:false}));
+  }
+  return list;
+}
+function getRecipeById(id){
+  return getEffectiveRecipes().find(r => r.id === id);
+}
+function uid(prefix){
+  return prefix + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+/* ---------- Formatierung ---------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function formatDe(n){
+  return n.toLocaleString("de-DE", {minimumFractionDigits:1, maximumFractionDigits:1});
+}
+function roundHalf(n){
+  return Math.round(n * 2) / 2;
+}
+function formatSmallNumber(n){
+  const r = roundHalf(n);
+  if(Number.isInteger(r)) return String(r);
+  return String(r).replace(".", ",");
+}
+function formatAmount(amount, unit){
+  switch(unit){
+    case "g":
+      if(amount >= 1000) return formatDe(amount/1000) + " kg";
+      return Math.round(amount) + " g";
+    case "ml":
+      if(amount >= 1000) return formatDe(amount/1000) + " l";
+      return Math.round(amount) + " ml";
+    case "Stk":
+      return Math.ceil(amount) + " Stk";
+    case "EL":
+      return formatSmallNumber(amount) + " EL";
+    case "TL":
+      return formatSmallNumber(amount) + " TL";
+    case "Dose": {
+      const r = roundHalf(amount);
+      return formatSmallNumber(amount) + " Dose" + (r === 1 ? "" : "n");
+    }
+    case "Prise": {
+      const r = roundHalf(amount);
+      return formatSmallNumber(amount) + " Prise" + (r === 1 ? "" : "n");
+    }
+    default:
+      return formatSmallNumber(amount) + " " + unit;
+  }
+}
+
+/* ---------- Einkaufsliste berechnen ---------- */
+function computeShoppingList(){
+  const totals = {};
+  for(const recipeId of Object.keys(state.selection)){
+    const recipe = getRecipeById(recipeId);
+    if(!recipe) continue;
+    const portions = state.selection[recipeId];
+    const factor = portions / recipe.basePortions;
+    for(const item of recipe.items){
+      const ing = getIngredient(item.ingredientId);
+      if(!ing) continue;
+      const key = item.ingredientId + "|" + ing.unit;
+      if(!totals[key]) totals[key] = {ingredientId: item.ingredientId, unit: ing.unit, amount: 0};
+      totals[key].amount += item.amount * factor;
+    }
+  }
+  return totals;
+}
+function groupShoppingList(totals){
+  const groups = {};
+  for(const cat of CATEGORIES) groups[cat] = [];
+  for(const key of Object.keys(totals)){
+    const entry = totals[key];
+    const ing = getIngredient(entry.ingredientId);
+    if(!ing) continue;
+    groups[ing.category].push({key, ingredient: ing, amount: entry.amount, unit: ing.unit});
+  }
+  for(const cat of CATEGORIES){
+    groups[cat].sort((a,b) => {
+      const aChecked = state.checked.includes(a.key) ? 1 : 0;
+      const bChecked = state.checked.includes(b.key) ? 1 : 0;
+      if(aChecked !== bChecked) return aChecked - bChecked;
+      return a.ingredient.name.localeCompare(b.ingredient.name, "de");
+    });
+  }
+  return groups;
+}
+
+/* ---------- Auswahl ändern (mit Bestätigung falls Häkchen gesetzt) ---------- */
+function applySelectionChange(mutator){
+  if(state.checked.length > 0){
+    showConfirm("Die Einkaufsliste enthält bereits abgehakte Punkte. Auswahl ändern und Häkchen zurücksetzen?", () => {
+      state.checked = [];
+      mutator();
+      saveState();
+      render();
+    });
+    return;
+  }
+  mutator();
+  saveState();
+  render();
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* ---------- Bestätigungsdialog ---------- */
+function showConfirm(message, onConfirm){
+  confirmDialog = {message, onConfirm};
+  renderModal();
+}
+function closeConfirm(){
+  confirmDialog = null;
+  renderModal();
+}
+
+/* ---------- Rendering: Gerichte-Tab ---------- */
+function renderGerichteTab(){
+  const recipes = getEffectiveRecipes().slice().sort((a,b) => a.name.localeCompare(b.name, "de"));
+  const selectedCount = Object.keys(state.selection).length;
+  let html = "";
+  if(recipes.length === 0){
+    html += `<div class="empty-state">Noch keine Rezepte vorhanden.</div>`;
+  } else {
+    for(const r of recipes){
+      const checked = Object.prototype.hasOwnProperty.call(state.selection, r.id);
+      const portions = checked ? state.selection[r.id] : r.basePortions;
+      html += `
+      <div class="card recipe-card" data-recipe-id="${r.id}">
+        <div class="check-wrap">
+          <div class="checkbox ${checked ? "checked":""}" data-action="toggle-select" data-id="${r.id}">${checked ? "✓" : ""}</div>
+        </div>
+        <div class="info">
+          <div class="name">${escapeHtml(r.name)}</div>
+          <div class="meta">Basis: ${r.basePortions} Portionen · ${r.items.length} Zutaten</div>
+        </div>
+        <div class="stepper">
+          <button data-action="portions-dec" data-id="${r.id}" ${(!checked || portions<=1) ? "disabled":""}>−</button>
+          <div class="portions">${portions}<small>Port.</small></div>
+          <button data-action="portions-inc" data-id="${r.id}" ${!checked ? "disabled":""}>+</button>
+        </div>
+      </div>`;
+    }
+  }
+  html += `<button class="primary-btn" data-action="goto-liste" style="margin-top:10px;" ${selectedCount===0 ? "disabled":""}>Berechnen &amp; zur Einkaufsliste (${selectedCount} ausgewählt)</button>`;
+  return html;
+}
+
+/* ---------- Rendering: Einkaufsliste-Tab ---------- */
+function renderListeTab(){
+  const selectedCount = Object.keys(state.selection).length;
+  if(selectedCount === 0){
+    return `<div class="empty-state">Wähle zuerst Gerichte aus, um deine Einkaufsliste zu berechnen.</div>`;
+  }
+  const totals = computeShoppingList();
+  const groups = groupShoppingList(totals);
+  const allKeys = Object.values(totals).map((_,i)=>i);
+  const totalItems = Object.keys(totals).length;
+  const doneItems = Object.keys(totals).filter(k => state.checked.includes(k)).length;
+  const pct = totalItems ? Math.round((doneItems/totalItems)*100) : 0;
+
+  let html = `
+  <div class="progress-header-wrap card">
+    <div class="progress-header">
+      <div class="count">${doneItems} / ${totalItems} erledigt</div>
+      <button class="ghost-btn" data-action="copy-list">📋 Als Text kopieren</button>
+    </div>
+    <div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+  </div>`;
+
+  for(const cat of CATEGORIES){
+    const items = groups[cat];
+    if(!items.length) continue;
+    html += `<div class="category-group"><h3>${escapeHtml(cat)}</h3>`;
+    for(const it of items){
+      const isChecked = state.checked.includes(it.key);
+      html += `
+      <div class="item-row ${isChecked ? "checked":""}" data-action="toggle-check" data-key="${escapeHtml(it.key)}">
+        <div class="checkbox ${isChecked ? "checked":""}">${isChecked ? "✓" : ""}</div>
+        <div class="name">${escapeHtml(it.ingredient.name)}</div>
+        <div class="amount">${formatAmount(it.amount, it.unit)}</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+  return html;
+}
+
+/* ---------- Rendering: Rezepte-verwalten-Tab ---------- */
+function renderRezepteTab(){
+  const recipes = getEffectiveRecipes().slice().sort((a,b) => a.name.localeCompare(b.name, "de"));
+  let html = `<button class="primary-btn" data-action="new-recipe" style="margin-bottom:14px;">+ Neues Rezept erstellen</button>`;
+  for(const r of recipes){
+    html += `
+    <div class="card recipe-manage-row">
+      <div class="info">
+        <div class="name">${escapeHtml(r.name)}</div>
+        <div class="meta">${r.basePortions} Portionen · ${r.items.length} Zutaten${r.isSeed && state.recipeOverrides[r.id] ? " · angepasst" : ""}</div>
+      </div>
+      <button class="icon-btn" data-action="edit-recipe" data-id="${r.id}" title="Bearbeiten">✏️</button>
+      <button class="icon-btn" data-action="delete-recipe" data-id="${r.id}" title="Löschen">🗑️</button>
+    </div>`;
+  }
+  if(state.hiddenSeedRecipes.length > 0){
+    html += `<div class="section-title">Ausgeblendete Standardrezepte</div>`;
+    for(const id of state.hiddenSeedRecipes){
+      const seed = SEED_RECIPES.find(r => r.id === id);
+      if(!seed) continue;
+      html += `
+      <div class="card recipe-manage-row">
+        <div class="info"><div class="name">${escapeHtml(seed.name)}</div></div>
+        <button class="secondary-btn" data-action="restore-recipe" data-id="${id}">Wiederherstellen</button>
+      </div>`;
+    }
+  }
+  return html;
+}
+
+/* ---------- Haupt-Render ---------- */
+function render(){
+  const content = document.getElementById("content");
+  const sub = document.getElementById("topbar-sub");
+  if(activeTab === "gerichte"){ content.innerHTML = renderGerichteTab(); sub.textContent = "Gerichte auswählen"; }
+  else if(activeTab === "liste"){ content.innerHTML = renderListeTab(); sub.textContent = "Einkaufsliste"; }
+  else if(activeTab === "rezepte"){ content.innerHTML = renderRezepteTab(); sub.textContent = "Rezepte verwalten"; }
+  document.querySelectorAll(".bottomnav button").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === activeTab);
+  });
+  renderModal();
+}
+
+/* ---------- Editor-Modal ---------- */
+function openEditor(recipeId){
+  if(recipeId){
+    const r = getRecipeById(recipeId);
+    editorState = {
+      originalId: recipeId,
+      isNew: false,
+      isSeed: r.isSeed,
+      recipe: {name: r.name, basePortions: r.basePortions, note: r.note || "", items: r.items.map(i => Object.assign({}, i))},
+      searchQuery: "",
+      showNewIngredientForm: false,
+      newIngName: "", newIngUnit: "g", newIngCategory: CATEGORIES[0]
+    };
+  } else {
+    editorState = {
+      originalId: null,
+      isNew: true,
+      isSeed: false,
+      recipe: {name: "", basePortions: 2, note: "", items: []},
+      searchQuery: "",
+      showNewIngredientForm: false,
+      newIngName: "", newIngUnit: "g", newIngCategory: CATEGORIES[0]
+    };
+  }
+  renderModal();
+}
+function closeEditor(){
+  editorState = null;
+  renderModal();
+}
+function renderModal(){
+  const root = document.getElementById("modal-root");
+  if(confirmDialog){
+    root.innerHTML = `
+    <div class="modal-overlay" data-action="confirm-overlay">
+      <div class="modal-sheet" style="max-width:420px;border-radius:16px;margin-bottom:20vh;">
+        <p style="font-size:15px;line-height:1.5;margin-bottom:16px;">${escapeHtml(confirmDialog.message)}</p>
+        <div class="modal-actions">
+          <button class="ghost-btn" style="flex:1;" data-action="confirm-cancel">Abbrechen</button>
+          <button class="primary-btn" style="flex:1;" data-action="confirm-ok">Bestätigen</button>
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+  if(!editorState){ root.innerHTML = ""; return; }
+  const e = editorState;
+  const catalog = getIngredientCatalog();
+  const q = e.searchQuery.trim().toLowerCase();
+  const matches = q ? catalog.filter(i => i.name.toLowerCase().includes(q) && !e.recipe.items.some(it => it.ingredientId === i.id)).slice(0,8) : [];
+
+  let itemsHtml = "";
+  for(let idx=0; idx<e.recipe.items.length; idx++){
+    const it = e.recipe.items[idx];
+    const ing = getIngredient(it.ingredientId);
+    if(!ing) continue;
+    itemsHtml += `
+    <div class="item-edit-row">
+      <div class="iname">${escapeHtml(ing.name)}</div>
+      <input type="number" min="0" step="any" value="${it.amount}" data-action="item-amount" data-idx="${idx}">
+      <div class="unit">${escapeHtml(ing.unit)}</div>
+      <button class="rm" data-action="remove-item" data-idx="${idx}">✕</button>
+    </div>`;
+  }
+
+  let searchHtml = `
+    <input type="text" placeholder="Zutat suchen..." value="${escapeHtml(e.searchQuery)}" data-action="ing-search" autocomplete="off">
+  `;
+  if(matches.length > 0){
+    searchHtml += `<div class="search-results">`;
+    for(const m of matches){
+      searchHtml += `<button data-action="add-ing" data-id="${m.id}">${escapeHtml(m.name)} <span style="color:var(--text-muted);">(${escapeHtml(m.unit)})</span></button>`;
+    }
+    searchHtml += `</div>`;
+  } else if(q && !e.showNewIngredientForm){
+    searchHtml += `<button class="secondary-btn" style="margin-top:8px;" data-action="show-new-ing">+ Neue Zutat „${escapeHtml(e.searchQuery)}" anlegen</button>`;
+  }
+  if(e.showNewIngredientForm){
+    searchHtml += `
+    <div class="card" style="margin-top:10px;padding:12px;">
+      <div class="field"><label>Name</label><input type="text" value="${escapeHtml(e.newIngName)}" data-action="new-ing-name"></div>
+      <div class="field"><label>Einheit</label><select data-action="new-ing-unit">
+        ${UNITS.map(u => `<option value="${u}" ${e.newIngUnit===u?"selected":""}>${u}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>Kategorie</label><select data-action="new-ing-category">
+        ${CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${e.newIngCategory===c?"selected":""}>${escapeHtml(c)}</option>`).join("")}
+      </select></div>
+      <button class="primary-btn" data-action="create-ing">Zutat anlegen &amp; hinzufügen</button>
+    </div>`;
+  }
+
+  const canReset = !e.isNew && e.isSeed && state.recipeOverrides[e.originalId];
+
+  root.innerHTML = `
+  <div class="modal-overlay" data-action="editor-overlay-noop">
+    <div class="modal-sheet">
+      <h2>${e.isNew ? "Neues Rezept" : "Rezept bearbeiten"}</h2>
+      <div class="field"><label>Name</label><input type="text" id="ed-name" value="${escapeHtml(e.recipe.name)}" data-action="ed-name"></div>
+      <div class="field"><label>Basis-Portionen</label><input type="number" min="1" step="1" id="ed-portions" value="${e.recipe.basePortions}" data-action="ed-portions"></div>
+      <div class="field"><label>Notiz / Zubereitung</label><textarea id="ed-note" data-action="ed-note">${escapeHtml(e.recipe.note)}</textarea></div>
+      <div class="field">
+        <label>Zutaten</label>
+        ${itemsHtml || `<p class="note-text">Noch keine Zutaten.</p>`}
+      </div>
+      <div class="field">
+        <label>Zutat hinzufügen</label>
+        ${searchHtml}
+      </div>
+      <div class="modal-actions">
+        <button class="primary-btn" data-action="save-recipe">Speichern</button>
+      </div>
+      <div class="modal-actions">
+        ${canReset ? `<button class="ghost-btn" data-action="reset-recipe">Auf Standard zurücksetzen</button>` : ""}
+        <button class="danger-btn" data-action="delete-recipe-editor">${e.isSeed ? "Ausblenden" : "Löschen"}</button>
+        <button class="ghost-btn" data-action="close-editor">Abbrechen</button>
+      </div>
+    </div>
+  </div>`;
+
+  if(document.activeElement === document.body || document.activeElement === null){
+    // kein Fokus wiederherzustellen nötig
+  }
+}
+
+/* ---------- Text-Export ---------- */
+function buildListText(){
+  const totals = computeShoppingList();
+  const groups = groupShoppingList(totals);
+  let lines = ["🛒 Einkaufsliste – Kochplan"];
+  for(const cat of CATEGORIES){
+    const items = groups[cat];
+    if(!items.length) continue;
+    lines.push("", cat + ":");
+    for(const it of items){
+      const mark = state.checked.includes(it.key) ? "☑" : "☐";
+      lines.push(`${mark} ${it.ingredient.name} – ${formatAmount(it.amount, it.unit)}`);
+    }
+  }
+  return lines.join("\n");
+}
+function copyListToClipboard(){
+  const text = buildListText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => showToast("Liste kopiert!")).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try{ document.execCommand("copy"); showToast("Liste kopiert!"); }
+  catch(e){ showToast("Kopieren fehlgeschlagen"); }
+  document.body.removeChild(ta);
+}
+
+/* ---------- Event-Delegation ---------- */
+document.addEventListener("click", (evt) => {
+  const el = evt.target.closest("[data-action]");
+  const navBtn = evt.target.closest(".bottomnav button");
+  if(navBtn){
+    activeTab = navBtn.dataset.tab;
+    render();
+    return;
+  }
+  if(!el) return;
+  const action = el.dataset.action;
+
+  switch(action){
+    case "toggle-select": {
+      const id = el.dataset.id;
+      applySelectionChange(() => {
+        if(Object.prototype.hasOwnProperty.call(state.selection, id)) delete state.selection[id];
+        else { const r = getRecipeById(id); state.selection[id] = r.basePortions; }
+      });
+      break;
+    }
+    case "portions-inc": {
+      const id = el.dataset.id;
+      applySelectionChange(() => { state.selection[id] = (state.selection[id]||1) + 1; });
+      break;
+    }
+    case "portions-dec": {
+      const id = el.dataset.id;
+      applySelectionChange(() => { state.selection[id] = Math.max(1, (state.selection[id]||1) - 1); });
+      break;
+    }
+    case "goto-liste":
+      activeTab = "liste";
+      render();
+      break;
+    case "toggle-check": {
+      const key = el.dataset.key;
+      const i = state.checked.indexOf(key);
+      if(i === -1) state.checked.push(key); else state.checked.splice(i,1);
+      saveState();
+      render();
+      break;
+    }
+    case "copy-list":
+      copyListToClipboard();
+      break;
+    case "new-recipe":
+      openEditor(null);
+      break;
+    case "edit-recipe":
+      openEditor(el.dataset.id);
+      break;
+    case "restore-recipe": {
+      const id = el.dataset.id;
+      state.hiddenSeedRecipes = state.hiddenSeedRecipes.filter(x => x !== id);
+      saveState();
+      render();
+      break;
+    }
+    case "delete-recipe": {
+      const id = el.dataset.id;
+      const r = getRecipeById(id);
+      showConfirm(r.isSeed ? `„${r.name}" ausblenden?` : `„${r.name}" endgültig löschen?`, () => {
+        deleteRecipe(id);
+        confirmDialog = null;
+        render();
+      });
+      break;
+    }
+    case "delete-recipe-editor": {
+      const e = editorState;
+      const label = e.isSeed ? "ausblenden" : "endgültig löschen";
+      showConfirm(`Rezept „${e.recipe.name}" ${label}?`, () => {
+        if(!e.isNew) deleteRecipe(e.originalId);
+        confirmDialog = null;
+        editorState = null;
+        render();
+      });
+      break;
+    }
+    case "reset-recipe": {
+      const e = editorState;
+      showConfirm(`„${e.recipe.name}" wirklich auf den Standard zurücksetzen?`, () => {
+        delete state.recipeOverrides[e.originalId];
+        saveState();
+        confirmDialog = null;
+        editorState = null;
+        render();
+      });
+      break;
+    }
+    case "close-editor":
+      closeEditor();
+      break;
+    case "remove-item": {
+      const idx = parseInt(el.dataset.idx,10);
+      editorState.recipe.items.splice(idx,1);
+      renderModal();
+      break;
+    }
+    case "add-ing": {
+      const id = el.dataset.id;
+      editorState.recipe.items.push({ingredientId:id, amount:1});
+      editorState.searchQuery = "";
+      editorState.showNewIngredientForm = false;
+      renderModal();
+      focusSearchInput();
+      break;
+    }
+    case "show-new-ing":
+      editorState.showNewIngredientForm = true;
+      editorState.newIngName = editorState.searchQuery;
+      renderModal();
+      break;
+    case "create-ing": {
+      const name = editorState.newIngName.trim();
+      if(!name){ showToast("Bitte einen Namen eingeben"); break; }
+      const newIng = {id: uid("custom_i"), name, unit: editorState.newIngUnit, category: editorState.newIngCategory};
+      state.customIngredients.push(newIng);
+      saveState();
+      editorState.recipe.items.push({ingredientId:newIng.id, amount:1});
+      editorState.searchQuery = "";
+      editorState.showNewIngredientForm = false;
+      editorState.newIngName = "";
+      renderModal();
+      break;
+    }
+    case "save-recipe":
+      saveRecipeFromEditor();
+      break;
+    case "confirm-ok":
+      if(confirmDialog && confirmDialog.onConfirm) confirmDialog.onConfirm();
+      confirmDialog = null;
+      renderModal();
+      break;
+    case "confirm-cancel":
+      closeConfirm();
+      break;
+  }
+});
+
+document.addEventListener("input", (evt) => {
+  const el = evt.target;
+  const action = el.dataset && el.dataset.action;
+  if(!action || !editorState) return;
+  switch(action){
+    case "ed-name": editorState.recipe.name = el.value; break;
+    case "ed-portions": editorState.recipe.basePortions = Math.max(1, parseInt(el.value,10) || 1); break;
+    case "ed-note": editorState.recipe.note = el.value; break;
+    case "item-amount": {
+      const idx = parseInt(el.dataset.idx,10);
+      editorState.recipe.items[idx].amount = parseFloat(el.value) || 0;
+      break;
+    }
+    case "ing-search":
+      editorState.searchQuery = el.value;
+      editorState.showNewIngredientForm = false;
+      renderModal();
+      focusSearchInput();
+      break;
+    case "new-ing-name":
+      editorState.newIngName = el.value;
+      break;
+  }
+});
+document.addEventListener("change", (evt) => {
+  const el = evt.target;
+  const action = el.dataset && el.dataset.action;
+  if(!action || !editorState) return;
+  if(action === "new-ing-unit") editorState.newIngUnit = el.value;
+  if(action === "new-ing-category") editorState.newIngCategory = el.value;
+});
+
+function focusSearchInput(){
+  const input = document.querySelector('[data-action="ing-search"]');
+  if(input){
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len,len);
+  }
+}
+
+function deleteRecipe(id){
+  const r = getRecipeById(id);
+  if(!r) return;
+  if(r.isSeed){
+    state.hiddenSeedRecipes.push(id);
+    delete state.recipeOverrides[id];
+  } else {
+    state.customRecipes = state.customRecipes.filter(x => x.id !== id);
+  }
+  if(state.selection[id]) delete state.selection[id];
+  saveState();
+}
+
+function saveRecipeFromEditor(){
+  const e = editorState;
+  const name = e.recipe.name.trim();
+  if(!name){ showToast("Bitte einen Rezeptnamen eingeben"); return; }
+  if(e.recipe.items.length === 0){ showToast("Bitte mindestens eine Zutat hinzufügen"); return; }
+  const cleanRecipe = {
+    name,
+    basePortions: Math.max(1, e.recipe.basePortions || 1),
+    note: e.recipe.note.trim(),
+    items: e.recipe.items.filter(it => it.amount > 0)
+  };
+  if(e.isNew){
+    const id = uid("custom_r");
+    state.customRecipes.push(Object.assign({id}, cleanRecipe));
+  } else if(e.isSeed){
+    state.recipeOverrides[e.originalId] = cleanRecipe;
+  } else {
+    const idx = state.customRecipes.findIndex(r => r.id === e.originalId);
+    if(idx !== -1) state.customRecipes[idx] = Object.assign({id: e.originalId}, cleanRecipe);
+  }
+  saveState();
+  editorState = null;
+  showToast("Rezept gespeichert");
+  render();
+}
+
+/* ---------- Start ---------- */
+render();
+</script>
