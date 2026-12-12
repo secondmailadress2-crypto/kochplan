@@ -6,12 +6,6 @@ const FOTOS = {
 "lic": "CC BY-SA 4.0",
 "page": "https://commons.wikimedia.org/wiki/File:Porrrrrrage.jpg"
 },
-"f_eierspeis": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Tasted_multi_grain_bread_with_scrambled_eggs_and_tea_%28Chai%29_from_Tamil_Nadu.jpg/500px-Tasted_multi_grain_bread_with_scrambled_eggs_and_tea_%28Chai%29_from_Tamil_Nadu.jpg",
-"by": "PJeganathan",
-"lic": "CC BY-SA 4.0",
-"page": "https://commons.wikimedia.org/wiki/File:Tasted_multi_grain_bread_with_scrambled_eggs_and_tea_(Chai)_from_Tamil_Nadu.jpg"
-},
 "f_topfenbowl": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Muesli_with_Berries.jpg/500px-Muesli_with_Berries.jpg",
 "by": "David Stewart",
@@ -24,41 +18,11 @@ const FOTOS = {
 "lic": "CC BY-SA 4.0",
 "page": "https://commons.wikimedia.org/wiki/File:-2019-02-07_Overnight_Oats,_Cromer.JPG"
 },
-"f_palatschinken": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Palatschinke.jpg/500px-Palatschinke.jpg",
-"by": "User:Karl Gruber/Credits",
-"lic": "Public domain",
-"page": "https://commons.wikimedia.org/wiki/File:Palatschinke.jpg"
-},
-"f_omelett": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Ham_%26_Cheddar_Omelet_%283%29_%2824403025698%29.jpg/500px-Ham_%26_Cheddar_Omelet_%283%29_%2824403025698%29.jpg",
-"by": "John Freeman",
-"lic": "CC BY 2.0",
-"page": "https://commons.wikimedia.org/wiki/File:Ham_%26_Cheddar_Omelet_(3)_(24403025698).jpg"
-},
 "f_huettenkaese": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Tuna_salad_sandwich.jpg/500px-Tuna_salad_sandwich.jpg",
 "by": "jeffreyw",
 "lic": "CC BY 2.0",
 "page": "https://commons.wikimedia.org/wiki/File:Tuna_salad_sandwich.jpg"
-},
-"f_kaiserschmarrn": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg/500px-2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg",
-"by": "Takeaway",
-"lic": "CC BY-SA 4.0",
-"page": "https://commons.wikimedia.org/wiki/File:2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg"
-},
-"f_shakshuka": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Shakshuka_by_Calliopejen1.jpg/500px-Shakshuka_by_Calliopejen1.jpg",
-"by": "Calliopejen1",
-"lic": "CC BY-SA 3.0",
-"page": "https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg"
-},
-"f_frenchtoast": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Fruity_French_Toast_-_Muffin_Break_2026-06-16.jpg/500px-Fruity_French_Toast_-_Muffin_Break_2026-06-16.jpg",
-"by": "Andy Li",
-"lic": "CC0",
-"page": "https://commons.wikimedia.org/wiki/File:Fruity_French_Toast_-_Muffin_Break_2026-06-16.jpg"
 },
 "f_bircher": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Muesli.jpg/500px-Muesli.jpg",
@@ -71,12 +35,6 @@ const FOTOS = {
 "by": "cyclonebill from Copenhagen, Denmark",
 "lic": "CC BY-SA 2.0",
 "page": "https://commons.wikimedia.org/wiki/File:Milkshake_med_banan,_kaffe_og_chokolade.jpg"
-},
-"s_kakaotopfen": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Chocolate_pudding_with_a_butterfly.jpg/500px-Chocolate_pudding_with_a_butterfly.jpg",
-"by": "E4024",
-"lic": "CC BY-SA 4.0",
-"page": "https://commons.wikimedia.org/wiki/File:Chocolate_pudding_with_a_butterfly.jpg"
 },
 "s_thunfischbrot": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Mmm..._tuna_salad_on_rye.jpg/500px-Mmm..._tuna_salad_on_rye.jpg",
@@ -113,12 +71,6 @@ const FOTOS = {
 "by": "Kiwima",
 "lic": "CC BY-SA 4.0",
 "page": "https://commons.wikimedia.org/wiki/File:Egg_Salad_Sandwich.jpg"
-},
-"s_apfeltopfen": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Skyr.is_me%C3%B0_vanillu.jpg/500px-Skyr.is_me%C3%B0_vanillu.jpg",
-"by": "Schnee (talk)",
-"lic": "CC BY-SA 4.0",
-"page": "https://commons.wikimedia.org/wiki/File:Skyr.is_me%C3%B0_vanillu.jpg"
 },
 "s_sardinen": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Sardines_et_pain_grill%C3%A9_01.jpg/500px-Sardines_et_pain_grill%C3%A9_01.jpg",
@@ -270,23 +222,11 @@ const FOTOS = {
 "lic": "CC BY 2.0",
 "page": "https://commons.wikimedia.org/wiki/File:Frittata_04.jpg"
 },
-"h_topfenknoedel": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Topfenkn%C3%B6del.JPG/500px-Topfenkn%C3%B6del.JPG",
-"by": "Brücke-Osteuropa",
-"lic": "CC0",
-"page": "https://commons.wikimedia.org/wiki/File:Topfenkn%C3%B6del.JPG"
-},
 "h_spinatei": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/W%C3%BCrzspinat%2C_Salzkartoffeln_und_Spiegeleier.jpg/500px-W%C3%BCrzspinat%2C_Salzkartoffeln_und_Spiegeleier.jpg",
 "by": "Xipolis",
 "lic": "CC BY-SA 4.0",
 "page": "https://commons.wikimedia.org/wiki/File:W%C3%BCrzspinat,_Salzkartoffeln_und_Spiegeleier.jpg"
-},
-"h_erdaepfeltopfen": {
-"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Kartoffeln-quark.jpg/500px-Kartoffeln-quark.jpg",
-"by": "abnehmen.net",
-"lic": "CC BY-SA 2.0",
-"page": "https://commons.wikimedia.org/wiki/File:Kartoffeln-quark.jpg"
 },
 "h_dal": {
 "s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Rice_and_Dal_Makhni.jpg/500px-Rice_and_Dal_Makhni.jpg",
@@ -317,5 +257,89 @@ const FOTOS = {
 "by": "Brücke-Osteuropa",
 "lic": "CC0",
 "page": "https://commons.wikimedia.org/wiki/File:Linseneintopf_mit_Blutwurst_1.JPG"
+},
+"h_shakshuka": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Shakshuka_by_Calliopejen1.jpg/500px-Shakshuka_by_Calliopejen1.jpg",
+"by": "Calliopejen1",
+"lic": "CC BY-SA 3.0",
+"page": "https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg"
+},
+"h_kaiserschmarrn": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg/500px-2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg",
+"by": "Takeaway",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:2015_0731_Kaiserschmarrn_Apfelso%C3%9Fe_Edelweissh%C3%BCtte_S%C3%B6lden.jpg"
+},
+"f_schinkenbrot": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Rye_bread_topped_with_ham_and_cheese_as_an_evening_meal.jpg/500px-Rye_bread_topped_with_ham_and_cheese_as_an_evening_meal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "JIP",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Rye_bread_topped_with_ham_and_cheese_as_an_evening_meal.jpg"
+},
+"f_erdnussbrot": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Peanut_butter_and_banana_on_toasted_homemade_bread_-_Massachusetts.jpg/500px-Peanut_butter_and_banana_on_toasted_homemade_bread_-_Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Daderot",
+"lic": "CC0",
+"page": "https://commons.wikimedia.org/wiki/File:Peanut_butter_and_banana_on_toasted_homemade_bread_-_Massachusetts.jpg"
+},
+"s_kaesebrot": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Three_slices_of_rye_bread_with_cheese_as_a_night_snack.jpg/500px-Three_slices_of_rye_bread_with_cheese_as_a_night_snack.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "JIP",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Three_slices_of_rye_bread_with_cheese_as_a_night_snack.jpg"
+},
+"s_kakao": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Dark_Hot_Chocolate%2C_San_Churro_Leederville%2C_2026_%2801%29.jpg/500px-Dark_Hot_Chocolate%2C_San_Churro_Leederville%2C_2026_%2801%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Bahnfrend",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Dark_Hot_Chocolate,_San_Churro_Leederville,_2026_(01).jpg"
+},
+"s_nuesse": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Liat_Portal_for_Foodie_Disorder_-_Healthy_snack_plate_with_fruit_and_nuts.jpg/500px-Liat_Portal_for_Foodie_Disorder_-_Healthy_snack_plate_with_fruit_and_nuts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "HaJunkiyada",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Healthy_snack_plate_with_fruit_and_nuts.jpg"
+},
+"h_krautfleckerl": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Krautfleckerl.jpg/500px-Krautfleckerl.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Kobako",
+"lic": "CC BY-SA 2.5",
+"page": "https://commons.wikimedia.org/wiki/File:Krautfleckerl.jpg"
+},
+"h_nudelsalat": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Pasta_salad_with_cherry_tomatoes.jpg/500px-Pasta_salad_with_cherry_tomatoes.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "jeffreyw",
+"lic": "CC BY 2.0",
+"page": "https://commons.wikimedia.org/wiki/File:Pasta_salad_with_cherry_tomatoes.jpg"
+},
+"h_lachscouscous": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Cedar-Planked_Salmon_with_couscous%2C_spinach%2C_tomatoes_and_olives.jpg/500px-Cedar-Planked_Salmon_with_couscous%2C_spinach%2C_tomatoes_and_olives.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "ZhengZhou",
+"lic": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Cedar-Planked_Salmon_with_couscous,_spinach,_tomatoes_and_olives.jpg"
+},
+"h_fischstaebchen": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Fishfinger1.jpg/500px-Fishfinger1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Superbass",
+"lic": "CC BY-SA 3.0",
+"page": "https://commons.wikimedia.org/wiki/File:Fishfinger1.jpg"
+},
+"h_nudelauflauf": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Baked_macaroni_and_cheese.jpg/500px-Baked_macaroni_and_cheese.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Scott Veg",
+"lic": "CC BY 2.0",
+"page": "https://commons.wikimedia.org/wiki/File:Baked_macaroni_and_cheese.jpg"
+},
+"h_linsensalat": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Mediterranean_Lentil_Salad_%2828876840122%29.jpg/500px-Mediterranean_Lentil_Salad_%2828876840122%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Sharon Chen from Austin, United States",
+"lic": "CC BY 2.0",
+"page": "https://commons.wikimedia.org/wiki/File:Mediterranean_Lentil_Salad_(28876840122).jpg"
+},
+"h_bohnenchili": {
+"s": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Bowl_of_chili.jpg/500px-Bowl_of_chili.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+"by": "Carstor",
+"lic": "CC BY-SA 2.5",
+"page": "https://commons.wikimedia.org/wiki/File:Bowl_of_chili.jpg"
 }
 };
