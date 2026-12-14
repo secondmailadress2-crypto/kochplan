@@ -174,7 +174,7 @@
   /* Sheets */
   .overlay{position:fixed;inset:0;background:rgba(33,25,34,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
   .sheet{background:#fff;width:100%;max-width:760px;border-radius:24px 24px 0 0;max-height:94vh;overflow-y:auto;padding:16px 16px calc(22px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 0 16px rgba(0,0,0,.15)}
-  .sheet.full{max-height:100vh;height:100vh;border-radius:0;padding:0 0 calc(22px + env(safe-area-inset-bottom))}
+  .sheet.full{max-height:100vh;height:100vh;max-height:100dvh;height:100dvh;border-radius:0;padding:0 0 calc(22px + env(safe-area-inset-bottom))}
   @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
   @keyframes fade{from{opacity:0}}
   .sheet h2{font-size:20px;color:var(--ink);margin-bottom:12px;letter-spacing:-.3px}
@@ -192,7 +192,10 @@
   .hero{position:relative;aspect-ratio:4/3;max-height:52vh;width:100%;background:var(--cream);overflow:hidden}
   .hero img{width:100%;height:100%;object-fit:cover}
   .hero .noimg{height:100%;aspect-ratio:auto}
-  .hero .close{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .backbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--hair-soft);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+  .x{position:sticky;top:0;z-index:5;float:right;margin:-6px -4px 0 8px}
+  .subtabs{position:sticky;top:var(--top,62px);z-index:8;background:#fff;margin:0 -14px;padding:8px 14px;flex-wrap:wrap;gap:6px}
+  .subtabs .filter{padding:8px 12px}
   .detail{padding:16px}
   .detail h2{font-size:25px;line-height:1.15;margin:4px 0 10px;letter-spacing:-.5px}
   .macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 6px}
@@ -468,9 +471,12 @@ function tagZeit(slots, d, info){
 }
 
 /* ================= Haltbarkeit & Verbrauch ================= */
-// Einkäufe als Tage ab Wochenstart. Einer reicht (Begründung im Einkauf-Reiter), die Simulation probiert hier auch 2 und 3.
-const EINKAEUFE = [0];
-const seitEinkauf = d => d - EINKAEUFE.filter(x => x <= d).pop();
+// Einkäufe als Tage ab Wochenstart.
+const EINKAEUFE = [0,3];
+// vorher = wird an dem Tag schon gebraucht, bevor eingekauft ist (Frühstück, Auftauen)
+const einkaufNr = (d, vorher) => Math.max(0, EINKAEUFE.filter(x => x < d || (x === d && !vorher)).length - 1);
+const seitEinkauf = (d, vorher) => d - EINKAEUFE[einkaufNr(d, vorher)];
+const vorEinkauf = (id, key) => mahlVon(key) === "frueh" || AUFTAUEN.includes(id);
 function haltbar(id){
   const ing = getIng(id);
   if(!ing) return [365,0];
@@ -479,10 +485,10 @@ function haltbar(id){
 }
 const istTK = id => (getIng(id) || {}).category === "Tiefkühl";
 // Wie kommt die Zutat bis zum Tag d? tk = Tiefkühlware, frisch = hält so lange, frost = nach dem Einkauf einfrieren, nach = erst kurz vorher kaufen
-function lagerung(id, d){
+function lagerung(id, d, vorher){
   if(istTK(id)) return "tk";
   const [tage, frost] = haltbar(id);
-  return seitEinkauf(d) <= tage ? "frisch" : frost ? "frost" : "nach";
+  return seitEinkauf(d, vorher) <= tage ? "frisch" : frost ? "frost" : "nach";
 }
 // Alle Zutaten mit dem Tag, an dem sie wirklich gebraucht werden
 function verbrauch(slots){
@@ -501,7 +507,7 @@ function verbrauch(slots){
 // Was am Vorabend aus der Gefriertruhe muss, damit es am Tag d bereit ist
 function auftauListe(slots, d){
   const m = new Map();
-  for(const u of verbrauch(slots)) if(u.d === d && !DIREKT_GEFROREN.includes(u.id) && (lagerung(u.id, d) === "frost" || AUFTAUEN.includes(u.id))){
+  for(const u of verbrauch(slots)) if(u.d === d && !DIREKT_GEFROREN.includes(u.id) && (lagerung(u.id, d, vorEinkauf(u.id, u.key)) === "frost" || AUFTAUEN.includes(u.id))){
     const x = m.get(u.id) || {ing:getIng(u.id), amount:0, src:new Set()};
     x.amount += u.amount; x.src.add(u.r.name); m.set(u.id, x);
   }
@@ -512,7 +518,7 @@ function lagerOk(r, keys){
   const haupt = istHaupt(keys[0]);
   for(const it of r.items){
     const jeden = !haupt || r.frisch.includes(it.ingredientId);
-    for(const key of jeden ? keys : keys.slice(0,1)) if(lagerung(it.ingredientId, tagVon(key)) === "nach") return false;
+    for(const key of jeden ? keys : keys.slice(0,1)) if(lagerung(it.ingredientId, tagVon(key), vorEinkauf(it.ingredientId, key)) === "nach") return false;
   }
   // Das Frühstück am Einkaufstag kommt vor dem Einkauf: nur Zutaten, die von der Vorwoche noch gut sind
   if(keys.includes("0-frueh") && r.items.some(it => !istTK(it.ingredientId) && haltbar(it.ingredientId)[0] < 7)) return false;
@@ -696,18 +702,18 @@ function tagesSumme(slots, d){
 function dayTotals(k, d){ return tagesSumme(week(k).slots, d); }
 
 /* ================= Einkaufsliste ================= */
-// totals = Wocheneinkauf, je Zutat mit den Mengen zum Einfrieren; nach = Zutaten, die den Verbrauchstag nicht erreichen und frisch nachgekauft werden
+// totals = eine Zeile je Zutat und Einkauf. Schlüssel = id zum Abhaken. hinweis = hält nicht bis zum Verbrauchstag
 function shopping(k){
-  const w = week(k), totals = {}, nach = {};
+  const w = week(k), totals = {};
   const add = (u, name) => {
     const ing = getIng(u.id); if(!ing) return;
-    const art = u.d === null ? "frisch" : lagerung(u.id, u.d);
-    if(art === "nach"){
-      const id = u.id + "@" + u.d, n = nach[id] || (nach[id] = {id, ing, amount:0, d:u.d, src:new Set()});
-      n.amount += u.amount; n.src.add(name); return;
-    }
-    const t = totals[ing.id] || (totals[ing.id] = {id:ing.id, ing, amount:0, src:new Set(), frost:{}});
+    const vorher = u.d !== null && vorEinkauf(u.id, u.key);
+    const art = u.d === null ? "frisch" : lagerung(u.id, u.d, vorher);
+    const nr = u.d === null || ing.vorrat ? 0 : einkaufNr(u.d, vorher);
+    const id = u.id + (art === "nach" ? "@nach" + u.d : nr ? "@2" : "");
+    const t = totals[id] || (totals[id] = {id, ing, amount:0, src:new Set(), frost:{}, nr});
     t.amount += u.amount; t.src.add(name);
+    if(art === "nach") t.hinweis = "hält nicht so lange: erst kurz vor " + tagName(u.d) + " kaufen";
     if(art === "frost"){ const f = t.frost[u.d] || (t.frost[u.d] = {amount:0, src:new Set()}); f.amount += u.amount; f.src.add(name); }
   };
   const info = bloecke(w.slots);
@@ -719,11 +725,11 @@ function shopping(k){
     gerichte++;
     for(const it of r.items) add({id:it.ingredientId, amount:it.amount * p / r.basePortions, d:null}, r.name);
   }
-  return {totals, gerichte, nach:Object.values(nach).sort((a,b) => a.d - b.d)};
+  return {totals, gerichte};
 }
 function frostMenge(t){ return Object.values(t.frost).reduce((s,f) => s + f.amount, 0); }
 function isChecked(w, id, amount){ return w.checked[id] !== undefined && w.checked[id] >= amount - 1e-6; }
-function openCount(k){ const w = week(k), {totals, nach} = shopping(k); return Object.values(totals).filter(t => !t.ing.vorrat && !isChecked(w, t.id, t.amount)).length + nach.filter(t => !isChecked(w, t.id, t.amount)).length; }
+function openCount(k){ const w = week(k); return Object.values(shopping(k).totals).filter(t => !t.ing.vorrat && !isChecked(w, t.id, t.amount)).length; }
 
 /* ================= Formatierung ================= */
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -770,6 +776,7 @@ let sheet = null;        // {type, ...}
 let swapFrom = null;     // Slot-Schlüssel beim Tauschen
 let rezFilter = "alle", rezSearch = "";
 let landed = new Set();
+let ekTab = "e0";        // Unterreiter im Einkauf
 let rolling = false;
 
 let toastT = null;
@@ -885,38 +892,42 @@ function renderRezepte(){
 
 /* ================= Render: Einkauf ================= */
 function renderEinkauf(){
-  const k = viewWeek, w = week(k), {totals, gerichte, nach} = shopping(k);
+  const k = viewWeek, w = week(k), {totals, gerichte} = shopping(k);
   let h = `<div class="weeknav" style="margin-top:0"><button class="icon-btn" data-a="week-prev" aria-label="Vorige Woche">‹</button><div class="ttl">Einkauf · ${fmtRange(k)}</div><button class="icon-btn" data-a="week-next" aria-label="Nächste Woche">›</button></div>`;
-  const extras = Object.entries(w.extra).map(([id,p]) => [getRecipe(id), p]).filter(([r]) => r);
-  if(extras.length){
-    h += `<div class="card" style="margin-bottom:10px"><div class="small" style="font-weight:700;color:var(--ink);margin-bottom:8px">Zusätzlich im Korb</div><div class="chips">`;
-    h += extras.map(([r,p]) => `<span class="chip">${esc(r.name)} · ${p} Port. <button data-a="extra-rm" data-id="${r.id}" aria-label="Entfernen" style="border:0;background:none;padding:0 0 0 4px;font-weight:800">✕</button></span>`).join("");
-    h += `</div></div>`;
-  }
-  h += `<div class="card" style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="flex:1"><label for="etag" class="small" style="font-weight:700;color:var(--ink)">Einkaufstag</label><div class="small muted">1× pro Woche reicht, damit beginnt der Plan</div></div><select id="etag" data-profil="einkaufstag" style="border:1px solid var(--hair);border-radius:12px;padding:9px 10px;background:#fff">${TAGE.map((t,i) => `<option value="${i}" ${state.profil.einkaufstag === i ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
-  const items = Object.values(totals);
-  if(!items.length) return h + `<div class="empty-state"><div class="e">🛒</div>Noch leer. Würfle zuerst die Woche oder lege ein Rezept über „In den Korb“ hinein.</div>`;
+  const items = Object.values(totals), frost = frostZeilen(totals);
   const kaufen = items.filter(t => !t.ing.vorrat), vorrat = items.filter(t => t.ing.vorrat);
-  const done = kaufen.filter(t => isChecked(w, t.id, t.amount)).length;
-  h += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="color:var(--ink);font-size:17px">${done} / ${kaufen.length} erledigt</b><div class="small muted">Einkauf am ${tagName(0)} für ${gerichte} Gerichte</div></div><button class="btn btn-red pill" data-a="share">📤 Teilen</button></div><div class="progress"><div class="fill" style="width:${kaufen.length ? done/kaufen.length*100 : 0}%"></div></div></div>`;
+  const offen = t => !isChecked(w, t.id, t.amount);
+  const haken = items.concat(frost).filter(t => !offen(t));
+  const done = kaufen.filter(t => !offen(t)).length;
+  const reiter = EINKAEUFE.map((d,i) => ["e"+i, `🛒 ${tagName(d)} (${kaufen.filter(t => t.nr === i && offen(t)).length})`])
+    .concat([["frost", `❄️ Einfrieren (${frost.filter(offen).length})`], ["vorrat", `🧂 Vorrat (${vorrat.filter(offen).length})`], ["haken", `✓ Abgehakt (${haken.length})`]]);
+  h += `<div class="filter-row subtabs">${reiter.map(([id,n]) => `<button class="filter ${ekTab === id ? "on" : ""}" data-a="ek-tab" data-f="${id}">${n}</button>`).join("")}</div>`;
   const row = t => {
-    const c = isChecked(w, t.id, t.amount), fm = t.frost ? frostMenge(t) : 0;
+    const c = !offen(t), fm = t.frost && !t.tage ? frostMenge(t) : 0;
     const extra = t.hinweis || (fm ? "❄️ " + (fm >= t.amount - 1e-6 ? "alles" : "davon " + fmtAmount(fm, t.ing.unit, true)) + " einfrieren" : "");
     return `<button class="item ${c ? "checked" : ""}" data-a="check" data-id="${esc(t.id)}" data-menge="${t.amount}"><span class="box">${c ? "✓" : ""}</span><span class="name">${esc(t.ing.name)}<small>${esc([...t.src].join(", "))}</small>${extra ? `<small class="kalt">${esc(extra)}</small>` : ""}</span><span class="amount">${fmtAmount(t.amount, t.ing.unit, true)}</span></button>`;
   };
-  for(const cat of KATEGORIEN){
-    const list = kaufen.filter(t => t.ing.category === cat).sort((a,b) => (isChecked(w,a.ing.id,a.amount) - isChecked(w,b.ing.id,b.amount)) || a.ing.name.localeCompare(b.ing.name,"de"));
-    if(list.length) h += `<div class="cat"><h3>${esc(cat)}</h3>${list.map(row).join("")}</div>`;
+  const abc = (a,b) => a.ing.name.localeCompare(b.ing.name,"de");
+  const gruppe = (titel, list) => list.length ? `<div class="cat"><h3>${esc(titel)}</h3>${list.map(row).join("")}</div>` : "";
+  const leer = (e, text) => `<div class="empty-state"><div class="e">${e}</div>${text}</div>`;
+  const nachKategorie = list => KATEGORIEN.map(c => gruppe(c, list.filter(t => t.ing.category === c).sort(abc))).join("") + gruppe("Sonstiges", list.filter(t => !KATEGORIEN.includes(t.ing.category)));
+  if(!items.length) return h + leer("🛒", "Noch leer. Würfle zuerst die Woche oder lege ein Rezept über „In den Korb“ hinein.");
+
+  if(ekTab === "haken") return h + (haken.length ? `<p class="small muted" style="margin:6px 4px 10px">Falsch abgehakt? Antippen, dann steht es wieder auf der Liste.</p>` + haken.map(row).join("") : leer("✓", "Noch nichts abgehakt."));
+  if(ekTab === "vorrat") return h + `<p class="small muted" style="margin:6px 4px 10px">Meist daheim. Kurz nachschauen.</p>` + (vorrat.filter(offen).sort(abc).map(row).join("") || leer("🧂", "Alles geprüft."));
+  if(ekTab === "frost"){
+    h += `<p class="small muted" style="margin:6px 4px 0">Getrennt und flach verpacken und den Tag draufschreiben. Im Wochenplan steht am Vorabend, was heraus muss.</p>`;
+    h += EINKAEUFE.map((d,i) => gruppe("Nach dem Einkauf am " + tagName(d), frost.filter(f => f.nr === i && offen(f)))).join("") || leer("❄️", "Nichts (mehr) einzufrieren.");
+    const gleich = auftauListe(w.slots, 0);
+    if(gleich.length) h += frostHtml(gleich, "Nicht in die Truhe, gleich im Kühlschrank auftauen (wird heute gekocht):");
+    return h + `<details class="vorrat cat"><summary><h3>▸ Warum zwei Einkäufe?</h3></summary><div class="research">${warumEinkauf()}</div></details>`;
   }
-  const sonst = kaufen.filter(t => !KATEGORIEN.includes(t.ing.category));
-  if(sonst.length) h += `<div class="cat"><h3>Sonstiges</h3>${sonst.map(row).join("")}</div>`;
-  if(vorrat.length) h += `<details class="vorrat cat"><summary><h3>▸ Vorrat checken (${vorrat.length}) – meist daheim</h3></summary>${vorrat.sort((a,b)=>a.ing.name.localeCompare(b.ing.name,"de")).map(row).join("")}</details>`;
-  if(nach.length) h += `<div class="cat"><h3>Erst später frisch kaufen</h3><p class="small muted" style="margin:0 4px 8px">Das hält vom ${tagName(0)} weg nicht lange genug und lässt sich nicht gut einfrieren.</p>${nach.map(t => row(Object.assign({hinweis:"frisch für " + tagName(t.d)}, t))).join("")}</div>`;
-  const frost = frostZeilen(totals);
-  if(frost.length) h += `<div class="cat"><h3>❄️ Nach dem Einkauf einfrieren</h3><p class="small muted" style="margin:0 4px 8px">Getrennt und flach verpacken und den Tag draufschreiben. Im Wochenplan steht am Vorabend, was heraus muss.</p>${frost.map(f => row(f)).join("")}</div>`;
-  const gleich = auftauListe(w.slots, 0);
-  if(gleich.length) h += frostHtml(gleich, "Nicht in die Truhe, gleich im Kühlschrank auftauen (wird heute gekocht):");
-  h += `<details class="vorrat cat"><summary><h3>▸ Warum reicht ein Einkauf?</h3></summary><div class="research">${warumEinkauf()}</div></details>`;
+  const nr = +ekTab.slice(1), list = kaufen.filter(t => t.nr === nr && offen(t));
+  h += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="color:var(--ink);font-size:17px">${done} / ${kaufen.length} erledigt</b><div class="small muted">Beide Einkäufe, ${gerichte} Gerichte</div></div><button class="btn btn-red pill" data-a="share">📤 Teilen</button></div><div class="progress"><div class="fill" style="width:${kaufen.length ? done/kaufen.length*100 : 0}%"></div></div></div>`;
+  const extras = Object.entries(w.extra).map(([id,p]) => [getRecipe(id), p]).filter(([r]) => r);
+  if(!nr && extras.length) h += `<div class="card" style="margin-top:10px"><div class="small" style="font-weight:700;color:var(--ink);margin-bottom:8px">Zusätzlich im Korb</div><div class="chips">${extras.map(([r,p]) => `<span class="chip">${esc(r.name)} · ${p} Port. <button data-a="extra-rm" data-id="${r.id}" aria-label="Entfernen" style="border:0;background:none;padding:0 0 0 4px;font-weight:800">✕</button></span>`).join("")}</div></div>`;
+  h += nachKategorie(list) || leer("✅", "Für diesen Einkauf ist alles erledigt.");
+  if(!nr) h += `<div class="card" style="display:flex;align-items:center;gap:10px;margin-top:20px"><div style="flex:1"><label for="etag" class="small" style="font-weight:700;color:var(--ink)">Erster Einkaufstag</label><div class="small muted">Der zweite ist 3 Tage später</div></div><select id="etag" data-profil="einkaufstag" style="border:1px solid var(--hair);border-radius:12px;padding:9px 10px;background:#fff">${TAGE.map((t,i) => `<option value="${i}" ${state.profil.einkaufstag === i ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
   return h;
 }
 // Eine Zeile je Zutat und Kochtag, weil jede Menge ein eigenes Päckchen wird. Brot u. Ä. für mehrere Tage in einer Zeile.
@@ -927,7 +938,7 @@ function frostZeilen(totals){
     const fleisch = t.ing.category === "Fleisch & Fisch";
     for(const gruppe of fleisch ? tage.map(d => [d]) : [tage]){
       const src = new Set(gruppe.flatMap(d => [...t.frost[d].src]));
-      out.push({id:"frost:" + t.id + (fleisch ? "@" + gruppe[0] : ""), ing:t.ing, amount:gruppe.reduce((s,d) => s + t.frost[d].amount, 0), src, tage:gruppe,
+      out.push({id:"frost:" + t.id + (fleisch ? "@" + gruppe[0] : ""), nr:t.nr, ing:t.ing, amount:gruppe.reduce((s,d) => s + t.frost[d].amount, 0), src, tage:gruppe,
         hinweis:(gruppe.length > 1 ? "ab " : "für ") + tagName(gruppe[0])});
     }
   }
@@ -935,22 +946,21 @@ function frostZeilen(totals){
 }
 function warumEinkauf(){
   const q = (u,n) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`;
-  return `<p><b>Ein Großeinkauf genügt,</b> weil der Würfel Empfindliches wie Brokkoli, Champignons und Salat an die ersten Tage legt und danach Kraut, Karotten, Erdäpfel, Dosen und Tiefkühlware dran sind. Fleisch für später kommt am Einkaufstag in die Gefriertruhe. In einer Simulation über 300 gewürfelte Wochen musste mit einem Einkauf nie etwas nachgekauft werden. Im Schnitt wandern 3 Päckchen in die Truhe, darunter gut ein halbes Kilo Fleisch. Ein zweiter Einkauf würde nur zwei dieser Päckchen sparen, ein dritter fast nichts mehr.</p>
+  return `<p><b>Zwei Einkäufe,</b> am ${tagName(0)} und am ${tagName(EINKAEUFE[1])}: So bleibt alles frisch, und es muss weniger in die Gefriertruhe. Empfindliches wie Brokkoli, Champignons und Salat legt der Würfel kurz nach einen Einkauf. Im Schnitt muss höchstens ein Päckchen pro Woche in die Truhe.</p>
   <p><b>So rechnet der Plan:</b> Faschiertes und Geflügel 1 Tag, anderes Fleisch 2 Tage, Brokkoli und Champignons 3, Schinken 3, Salat und Brot 4, Tomaten, Gurke und Bananen 5 Tage ab Einkauf. Das gilt bei höchstens 5 °C im Kühlschrank. Das Datum auf der Packung geht immer vor.</p>
   <p><b>Gekochtes:</b> Gerichte mit Fisch, Faschiertem oder Reis 2 Tage, anderes höchstens 3 Tage, der Kochtag zählt mit. Rasch abkühlen, innerhalb von 2 Stunden in den Kühlschrank, beim Aufwärmen überall dampfend heiß machen (70 °C).</p>
   <p><b>Frühstück am ${tagName(0)}</b> kommt vor dem Einkauf. Dafür wählt der Würfel nur Zutaten, die von der Vorwoche noch gut sind.</p>
   <p class="small muted">Quellen: ${q("https://www.bmluk.gv.at/themen/abfall-und-kreislaufwirtschaft/abfallvermeidung/lebensmittel/tipps/obst_gemuese.html","BMLUK Gemüse")} · ${q("https://www.bmluk.gv.at/themen/abfall-und-kreislaufwirtschaft/abfallvermeidung/lebensmittel/tipps/lebensmittel.html","BMLUK Lebensmittel")} · ${q("https://www.verbraucherzentrale.de/wissen/lebensmittel/auswaehlen-zubereiten-aufbewahren/fleisch-das-muessen-sie-bei-haltbarkeit-und-lagerung-beachten-58928","Verbraucherzentrale Fleisch")} · ${q("https://www.verbraucherzentrale.de/wissen/lebensmittel/auswaehlen-zubereiten-aufbewahren/fisch-alles-zu-haltbarkeit-und-lagerung-58927","Fisch")} · ${q("https://www.bfr.bund.de/fragen-und-antworten/thema/vorkochen-fuer-mehrere-tage/","BfR Vorkochen")} · ${q("https://www.ages.at/themen/lebensmittelsicherheit/haltbarkeit","AGES")} · ${q("https://www.aok.de/pk/magazin/ernaehrung/gesunde-ernaehrung/haltbarkeit-von-hackfleisch-im-kuehlschrank/","AOK Faschiertes")}. Wo keine Zahl zu finden war (z. B. Paprika, Tomaten, Brot), steht ein vorsichtiger Küchenwert.</p>`;
 }
 function listText(k){
-  const w = week(k), {totals, nach} = shopping(k);
-  const lines = ["🛒 Einkauf am " + tagName(0) + " für " + fmtRange(k)];
-  for(const cat of KATEGORIEN){
-    const list = Object.values(totals).filter(t => t.ing.category === cat && !t.ing.vorrat && !isChecked(w, t.ing.id, t.amount));
-    if(!list.length) continue;
-    lines.push("", cat + ":");
-    for(const t of list) lines.push("☐ " + t.ing.name + " – " + fmtAmount(t.amount, t.ing.unit, true));
-  }
-  if(nach.length) lines.push("", "Erst später frisch kaufen:", ...nach.map(t => "☐ " + t.ing.name + " – " + fmtAmount(t.amount, t.ing.unit, true) + " (für " + tagName(t.d) + ")"));
+  const w = week(k), {totals} = shopping(k), lines = ["🛒 Einkauf für " + fmtRange(k)];
+  const kaufen = Object.values(totals).filter(t => !t.ing.vorrat && !isChecked(w, t.id, t.amount));
+  EINKAEUFE.forEach((d,i) => {
+    const list = kaufen.filter(t => t.nr === i);
+    if(!list.length) return;
+    lines.push("", "== " + tagName(d) + " ==");
+    for(const cat of KATEGORIEN) for(const t of list.filter(t => t.ing.category === cat)) lines.push("☐ " + t.ing.name + " – " + fmtAmount(t.amount, t.ing.unit, true) + (t.hinweis ? " (" + t.hinweis + ")" : ""));
+  });
   const frost = frostZeilen(totals);
   if(frost.length) lines.push("", "❄️ Nach dem Einkauf einfrieren:", ...frost.map(f => "– " + f.ing.name + ", " + fmtAmount(f.amount, f.ing.unit, true) + " (" + f.hinweis + ")"));
   return lines.join("\n");
@@ -963,6 +973,7 @@ function render(){
   if(tab === "woche"){ c.innerHTML = renderWoche(); document.getElementById("sub").textContent = "Wochenplan"; }
   if(tab === "rezepte"){ c.innerHTML = renderRezepte(); document.getElementById("sub").textContent = allRecipes().filter(r => !r.hidden).length + " Rezepte"; }
   if(tab === "einkauf"){ c.innerHTML = renderEinkauf(); document.getElementById("sub").textContent = "Einkaufsliste"; }
+  document.body.style.setProperty("--top", document.querySelector(".top").offsetHeight + "px");
   window.scrollTo(0, y);
   document.querySelectorAll(".bottomnav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   const n = openCount(viewWeek), nb = document.getElementById("nb");
@@ -986,7 +997,7 @@ function renderSheet(){
   if(s.type === "ziele") inner = sheetZiele();
   if(s.type === "editor") inner = sheetEditor(s);
   const keepScroll = root.querySelector(".sheet") && root.querySelector(".sheet").dataset.t === s.type ? root.querySelector(".sheet").scrollTop : 0;
-  root.innerHTML = `<div class="overlay" data-a="overlay"><div class="sheet ${full ? "full" : ""}" data-t="${s.type}" role="dialog" aria-modal="true">${full ? "" : `<div class="grab"></div>`}${inner}</div></div>`;
+  root.innerHTML = `<div class="overlay" data-a="overlay"><div class="sheet ${full ? "full" : ""}" data-t="${s.type}" role="dialog" aria-modal="true">${full ? `<div class="backbar"><button class="btn btn-grey pill" data-a="close">‹ Zurück</button></div>` : `<div class="grab"></div><button class="icon-btn x" data-a="close" aria-label="Schließen">✕</button>`}${inner}</div></div>`;
   root.querySelector(".sheet").scrollTop = keepScroll;
 }
 function openSheet(x){ sheet = x; renderSheet(); }
@@ -1030,7 +1041,7 @@ function sheetRecipe(s){
   const port = s.p || r.basePortions, f = port / r.basePortions, t = TYPEN[r.typ] || TYPEN.eimilch;
   const big = bigImg(r);
   const b = s.key ? bloecke(week().slots)[s.key] : null, istRest = b && b.r === r && b.cook !== s.key, zeit = kochzeit(r, port), haupt = r.slots.includes("haupt");
-  let h = `<div class="hero">${big ? `<img src="${esc(big)}" alt="${esc(r.name)}">` : `<div class="noimg" style="--c:${t.farbe}">${t.ico}</div>`}<button class="icon-btn close" data-a="close" aria-label="Schließen">✕</button></div><div class="detail">`;
+  let h = `<div class="hero">${big ? `<img src="${esc(big)}" alt="${esc(r.name)}">` : `<div class="noimg" style="--c:${t.farbe}">${t.ico}</div>`}</div><div class="detail">`;
   h += `<div class="chips"><span class="chip" style="color:${t.farbe}">${t.ico} ${t.name}</span>${r.geraet.filter(g => GERAETE[g] && g !== "ohne").map(g => `<span class="chip">${GERAETE[g].ico} ${GERAETE[g].name}</span>`).join("")}${r.slots.map(k => `<span class="chip">${KAT_NAME[k]}</span>`).join("")}</div>`;
   h += `<h2>${esc(r.name)}</h2>`;
   const reste = `<div class="tip reste" style="margin:0 0 12px"><b>${istRest ? `Heute nur ${r.kalt ? "herausnehmen oder aufwärmen" : "aufwärmen"}` : "An den Folgetagen"} (${r.rest[0]} Min.):</b> ${esc(r.rest[1])}<small>Nach dem Kochen rasch abkühlen, innerhalb von 2 Stunden in den Kühlschrank. Beim Aufwärmen überall dampfend heiß machen.</small></div>`;
@@ -1325,6 +1336,7 @@ document.addEventListener("click", ev => {
       else if(navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Liste kopiert"), () => toast("Kopieren ging nicht"));
       break;
     }
+    case "ek-tab": ekTab = el.dataset.f; window.scrollTo(0,0); render(); break;
     case "rez-filter": rezFilter = el.dataset.f; render(); break;
     case "new-recipe": openEditor(null); break;
     case "edit-recipe": openEditor(el.dataset.id); break;
@@ -1436,14 +1448,15 @@ function selbsttest(){
         ok(Object.keys(TYPEN).every(t => Math.abs(b.ist[t] - b.soll[t]) <= 2), wo + "Anteile der Eiweißquellen zu weit weg");
         for(const t in TYPEN) st.abw += Math.abs(b.ist[t] - b.soll[t]);
         for(const x of bl) ok(x.keys.every(key => tagVon(key) - x.tag < x.r.haelt), wo + "Rest über der Haltbarkeit: " + x.r.id);
-        const {totals, nach} = shopping(k);
+        const {totals} = shopping(k);
         const frostTage = [0,1,2,3,4,5,6].map(d => new Set(auftauListe(w.slots, d).map(x => x.ing.id)));
         for(const u of verbrauch(w.slots)){ // harte Regel, hier unabhängig von lagerung() nachgerechnet
-          const [tage, frost] = haltbar(u.id), imFrost = totals[u.id] && totals[u.id].frost[u.d] && (DIREKT_GEFROREN.includes(u.id) || frostTage[u.d].has(u.id));
-          ok(istTK(u.id) || u.d <= tage || (frost && imFrost), wo + "abgelaufen: " + u.id + " am Tag " + u.d);
+          const [tage, frost] = haltbar(u.id), imFrost = Object.values(totals).some(t => t.ing.id === u.id && t.frost[u.d]) && (DIREKT_GEFROREN.includes(u.id) || frostTage[u.d].has(u.id));
+          const vorher = u.key.endsWith("frueh") || AUFTAUEN.includes(u.id), seit = u.d > 3 || (u.d === 3 && !vorher) ? u.d - 3 : u.d;
+          ok(istTK(u.id) || seit <= tage || (frost && imFrost), wo + "abgelaufen: " + u.id + " am Tag " + u.d);
           if(u.key === "0-frueh") ok(istTK(u.id) || tage >= 7, wo + "Frühstück am Einkaufstag braucht frische Ware: " + u.id);
         }
-        ok(!nach.length, wo + "Zutat müsste nachgekauft werden");
+        ok(!Object.values(totals).some(t => t.hinweis), wo + "Zutat müsste nachgekauft werden");
         for(const t of Object.values(totals)) for(const d in t.frost) ok(haltbar(t.ing.id)[1], wo + "nicht einfrierbar: " + t.ing.id);
         st.frost += frostZeilen(totals).length; st.kochen += bl.length; st.wochen++;
         for(let d=0; d<7; d++){
